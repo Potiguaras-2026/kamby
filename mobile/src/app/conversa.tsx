@@ -1,27 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { ArrowLeft, CheckCheck, Droplet } from "lucide-react-native";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
+import { BadgeCheck, Camera, CheckCheck, ChevronLeft, List, Mic, Plus, Reply, Sticker } from "lucide-react-native";
+import { Fragment, useEffect, useRef, useState, type ComponentRef } from "react";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, FadeInUp, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SvgXml } from "react-native-svg";
 
 import { FaixaDemo } from "@/components/FaixaDemo";
+import { LOGO_BRANCA } from "@/components/marcaSvg";
 import { Pressavel } from "@/components/Pressavel";
 import { useHorarios } from "@/features/coleta/DiaHorario";
 import { api, chamar, lerErro } from "@/lib/api";
 import { useColeta, useEu, useInicio } from "@/lib/consultas";
-import { diaCurto, linhaEndereco, primeiroNome } from "@/lib/formato";
+import { linhaEndereco } from "@/lib/formato";
 import { haptico } from "@/lib/haptico";
-import { cores, familia, raio, sombra, tipo } from "@/lib/tema";
+import { familia } from "@/lib/tema";
 
-type Msg = { de: "banco" | "mae"; texto: string; hora: string };
-type Opcao = { rotulo: string; acao: () => void };
-type Passo = "frascos" | "dia" | "horario" | "confirmar" | "fim" | "nada";
+type Opcao = { rotulo: string; acao: () => void; destaque?: boolean };
+type Msg = { de: "banco" | "mae"; texto: string; hora: string; botoes?: Opcao[]; lista?: { titulo: string; opcoes: Opcao[] } };
 
 const agora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-/** Agendamento em conversa, no jeito do WhatsApp: mesmas regras e mesmo pedido de "Agendar coleta". */
+// "Segunda-feira, 16/11/26", como no WhatsApp do banco.
+function diaLongo(iso: string) {
+  const d = new Date(`${iso}T12:00:00`);
+  const semana = d.toLocaleDateString("pt-BR", { weekday: "long" });
+  return `${semana.charAt(0).toUpperCase() + semana.slice(1)}, ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" })}`;
+}
+const dataCurta = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+// "09h30 - 11h00" vira "9h30 às 11h".
+const horaFala = (rotulo: string) => rotulo.replace(/0(\d)h/g, "$1h").replace(/h00/g, "h").replace(" - ", " às ");
+
+/** Agendamento em conversa, no visual do WhatsApp: mesmas regras e mesmo pedido de "Agendar coleta". */
 export default function TelaConversa() {
   const { top, bottom } = useSafeAreaInsets();
   const eu = useEu().data;
@@ -32,200 +43,242 @@ export default function TelaConversa() {
 
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [digitando, setDigitando] = useState(false);
-  const [passo, setPasso] = useState<Passo>("nada");
-  const [escolha, setEscolha] = useState<{ frascos?: number; dia?: string; horario?: string }>({});
+  const [lista, setLista] = useState<Msg["lista"] | null>(null);
   const [coletaId, setColetaId] = useState<string | null>(null);
+  const escolha = useRef<{ frascos?: number; dia?: string; horario?: { id: string; rotulo: string } }>({});
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const comecou = useRef(false);
 
-  const falar = (textos: string[], depois: Passo) => {
-    setPasso("nada");
-    setDigitando(true);
-    let atraso = 0;
-    textos.forEach((texto, i) => {
-      atraso += 500 + Math.min(texto.length * 12, 1100);
-      setTimeout(() => {
-        setMsgs((m) => [...m, { de: "banco", texto, hora: agora() }]);
-        haptico.selecao();
-        if (i === textos.length - 1) {
-          setDigitando(false);
-          setPasso(depois);
-        }
-      }, atraso);
-    });
-  };
+  const endereco = eu?.endereco_ativo ? linhaEndereco(eu.endereco_ativo).replace(/, ([^,]+), Natal-RN$/, " – $1, Natal/RN") : "seu endereço cadastrado";
+  const primeiroKit = inicio?.proxima_acao === "pedir_kit";
 
+  const falar = (msg: Omit<Msg, "de" | "hora">, atraso = 900) => {
+    setDigitando(true);
+    setTimeout(() => {
+      setDigitando(false);
+      setMsgs((m) => [...m, { ...msg, de: "banco", hora: agora() }]);
+      haptico.selecao();
+    }, atraso);
+  };
   const responder = (texto: string) => setMsgs((m) => [...m, { de: "mae", texto, hora: agora() }]);
 
-  const primeiroKit = inicio?.proxima_acao === "pedir_kit";
   const agendar = useMutation({
-    mutationFn: () =>
-      chamar(
-        api.POST("/api/v1/coletas", {
-          body: { data: escolha.dia!, horario_id: escolha.horario!, quantidade_frascos: escolha.frascos!, com_kit: primeiroKit },
-        }),
-      ),
+    mutationFn: () => {
+      const e = escolha.current;
+      return chamar(api.POST("/api/v1/coletas", { body: { data: e.dia!, horario_id: e.horario!.id, quantidade_frascos: e.frascos!, com_kit: primeiroKit } }));
+    },
     onSuccess: async (coleta) => {
       haptico.sucesso();
       setColetaId(String(coleta.id));
       await queryClient.invalidateQueries({ queryKey: ["inicio"] });
       await queryClient.invalidateQueries({ queryKey: ["coletas"] });
-      falar(
-        [
-          `Pronto, coleta agendada para ${diaCurto(coleta.data).extenso}, ${coleta.horario_rotulo}.`,
-          "Vou te avisando por aqui: quando o banco confirmar, quando a equipe sair e quando seu leite chegar ao banco.",
-        ],
-        "fim",
-      );
+      const e = escolha.current;
+      falar({
+        texto:
+          `**Coleta agendada!**\n\nData: **${dataCurta(coleta.data)}**\nHorário: **${horaFala(coleta.horario_rotulo)}**\nEndereço: **${endereco}**\nFrascos: **${e.frascos}**` +
+          `${primeiroKit ? "\n\nSeu primeiro kit de frascos vai junto." : ""}\n\nEnviaremos um lembrete na véspera.`,
+        botoes: [{ rotulo: "Acompanhar coleta", acao: () => router.push({ pathname: "/coleta/[id]", params: { id: String(coleta.id) } }) }],
+      });
     },
-    onError: (e) => falar([`Não consegui agendar: ${lerErro(e).mensagem}`, "Quer tentar outro dia?"], "dia"),
+    onError: (e) => falar({ texto: `Não consegui agendar: ${lerErro(e).mensagem}`, lista: listaDias() }),
   });
 
+  const listaHorarios = () => ({
+    titulo: "Horários",
+    opcoes: (horarios ?? []).map((h) => ({
+      rotulo: horaFala(h.rotulo),
+      acao: () => {
+        responder(horaFala(h.rotulo));
+        escolha.current.horario = { id: h.id, rotulo: h.rotulo };
+        setDigitando(true);
+        agendar.mutate();
+      },
+    })),
+  });
+
+  const listaDias = () => ({
+    titulo: "Dias disponíveis",
+    opcoes: (dias ?? []).slice(0, 8).map((d) => ({
+      rotulo: diaLongo(d),
+      acao: () => {
+        responder(diaLongo(d));
+        escolha.current.dia = d;
+        falar({ texto: "Ótimo! E qual horário fica melhor?", lista: listaHorarios() });
+      },
+    })),
+  });
+
+  const perguntarFrascos = () =>
+    falar({
+      texto: "Perfeito! Quantos frascos você tem prontos no congelador?",
+      lista: {
+        titulo: "Frascos",
+        opcoes: [1, 2, 3, 4, 5, 6, 8, 10].map((n) => ({
+          rotulo: `${n} ${n === 1 ? "frasco" : "frascos"}`,
+          acao: () => {
+            responder(`${n} ${n === 1 ? "frasco" : "frascos"}`);
+            escolha.current.frascos = n;
+            falar({ texto: "Qual dia é melhor para a coleta?", lista: listaDias() });
+          },
+        })),
+      },
+    });
+
   useEffect(() => {
-    if (comecou.current || !eu || !inicio) return;
+    if (comecou.current || !eu || !inicio || !dias || !horarios) return;
     comecou.current = true;
-    const apta = ["pedir_kit", "aguardar_kit", "agendar_coleta"].includes(inicio.proxima_acao);
-    if (!apta) {
-      falar([`Oi, ${primeiroNome(eu.nome_completo)}! Aqui é o ${inicio.banco.nome}.`, "Assim que seu cadastro for aprovado, a gente agenda sua primeira coleta por aqui."], "nada");
+    responder("Oi! Quero agendar a coleta do meu leite");
+    if (!["pedir_kit", "aguardar_kit", "agendar_coleta"].includes(inicio.proxima_acao)) {
+      falar({ texto: "Olá! Eu sou a assistente virtual do **Kamby**.\n\nAssim que o banco de leite aprovar seu cadastro, a gente agenda sua primeira coleta por aqui." });
       return;
     }
     falar(
-      [
-        `Oi, ${primeiroNome(eu.nome_completo)}! Aqui é o ${inicio.banco.nome}.`,
-        "Vamos agendar a busca do seu leite? A equipe vai até a sua casa.",
-        "Quantos frascos você tem prontos no congelador?",
-      ],
-      "frascos",
+      {
+        texto: `Olá! Eu sou a assistente virtual do **Kamby**. Vou te ajudar a agendar a coleta domiciliar do seu leite.\n\nA coleta será feita neste endereço:\n**${endereco}**\nEstá correto?`,
+        botoes: [
+          {
+            rotulo: "Sim, está correto",
+            acao: () => {
+              responder("Sim, está correto");
+              perguntarFrascos();
+            },
+          },
+          { rotulo: "Alterar endereço", destaque: true, acao: () => router.push("/enderecos") },
+        ],
+      },
+      1200,
     );
   });
 
   useEffect(() => {
-    const t = setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), 50);
+    const t = setTimeout(() => rolagem.current?.scrollToEnd({ animated: true }), 60);
     return () => clearTimeout(t);
-  }, [msgs.length, digitando, passo]);
+  }, [msgs.length, digitando]);
 
-  const diaRotulo = (d: string) => {
-    const { semana, dia } = diaCurto(d);
-    return `${semana.charAt(0).toUpperCase() + semana.slice(1)}, ${dia}`;
-  };
-
-  let opcoes: Opcao[] = [];
-  if (passo === "frascos")
-    opcoes = [1, 2, 3, 4, 5, 6].map((n) => ({
-      rotulo: `${n} ${n === 1 ? "frasco" : "frascos"}`,
-      acao: () => {
-        responder(`${n} ${n === 1 ? "frasco" : "frascos"}`);
-        setEscolha((e) => ({ ...e, frascos: n }));
-        falar(["Que maravilha, cada frasco faz diferença na UTI neonatal.", "Em qual dia a equipe pode passar?"], "dia");
-      },
-    }));
-  else if (passo === "dia")
-    opcoes = (dias ?? []).slice(0, 6).map((d) => ({
-      rotulo: diaRotulo(d),
-      acao: () => {
-        responder(diaRotulo(d));
-        setEscolha((e) => ({ ...e, dia: d }));
-        falar(["E qual horário fica melhor?"], "horario");
-      },
-    }));
-  else if (passo === "horario")
-    opcoes = (horarios ?? []).map((h) => ({
-      rotulo: h.rotulo,
-      acao: () => {
-        responder(h.rotulo);
-        const comHorario = { ...escolha, horario: h.id };
-        setEscolha(comHorario);
-        const endereco = eu?.endereco_ativo ? linhaEndereco(eu.endereco_ativo) : "seu endereço cadastrado";
-        falar(
-          [
-            `Confere pra mim: ${comHorario.frascos} ${comHorario.frascos === 1 ? "frasco" : "frascos"}, ${diaCurto(comHorario.dia!).extenso}, ${h.rotulo}.`,
-            `Endereço: ${endereco}.${primeiroKit ? " Seu primeiro kit de frascos vai junto." : ""}`,
-          ],
-          "confirmar",
-        );
-      },
-    }));
-  else if (passo === "confirmar")
-    opcoes = [
-      {
-        rotulo: "Confirmar agendamento",
-        acao: () => {
-          responder("Pode confirmar!");
-          setPasso("nada");
-          agendar.mutate();
-        },
-      },
-      {
-        rotulo: "Mudar",
-        acao: () => {
-          responder("Quero mudar");
-          falar(["Sem problema. Quantos frascos você tem prontos?"], "frascos");
-        },
-      },
-    ];
-  else if (passo === "fim" && coletaId)
-    opcoes = [{ rotulo: "Acompanhar coleta", acao: () => router.push({ pathname: "/coleta/[id]", params: { id: coletaId } }) }];
+  const ultima = msgs.length - 1;
 
   return (
     <View style={estilos.raiz}>
       <View style={[estilos.topo, { paddingTop: top + 8 }]}>
         <Pressavel accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={estilos.voltar}>
-          <ArrowLeft size={22} color="#FFFFFF" />
+          <ChevronLeft size={30} color="#111B21" strokeWidth={2} />
+          <Text style={estilos.contador}>1</Text>
         </Pressavel>
         <View style={estilos.avatar}>
-          <Droplet size={22} color={cores.rosa} fill={cores.rosa} />
+          <SvgXml xml={LOGO_BRANCA} width={34} height={30} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={estilos.nome} numberOfLines={1}>
-            {inicio?.banco.nome ?? "Banco de Leite"}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Text style={estilos.nome}>Kamby</Text>
+            <BadgeCheck size={18} color="#FFFFFF" fill="#1DA1F2" />
+          </View>
+          <Text style={estilos.status} numberOfLines={1}>
+            {digitando ? "digitando..." : "Conta comercial · Assistente virtual"}
           </Text>
-          <Text style={estilos.status}>{digitando ? "digitando..." : "online"}</Text>
         </View>
       </View>
       <FaixaDemo />
+
       <ScrollView ref={rolagem} style={{ flex: 1 }} contentContainerStyle={estilos.lista}>
-        <Text style={estilos.aviso}>As mensagens são automáticas. Para falar com uma pessoa, use o WhatsApp do banco na tela Início.</Text>
-        {msgs.map((m, i) => (
-          <Animated.View key={i} entering={FadeInUp.duration(220)} style={[estilos.balao, m.de === "mae" ? estilos.mae : estilos.banco]}>
-            <Text style={tipo.corpo}>{m.texto}</Text>
-            <View style={estilos.rodape}>
-              <Text style={estilos.hora}>{m.hora}</Text>
-              {m.de === "mae" ? <CheckCheck size={14} color="#34B7F1" /> : null}
-            </View>
-          </Animated.View>
-        ))}
-        {coletaId ? <Acompanhar id={coletaId} avisar={(t) => falar([t], "fim")} /> : null}
+        <Text style={estilos.aviso}>As mensagens e chamadas são protegidas. O Kamby usa um assistente virtual para agendar sua coleta.</Text>
+        {msgs.map((m, i) => {
+          const ativa = i === ultima && m.de === "banco";
+          return (
+            <Animated.View key={i} entering={FadeInUp.duration(200)} style={[estilos.balao, m.de === "mae" ? estilos.mae : estilos.banco]}>
+              <View style={estilos.corpo}>
+                <TextoRico texto={m.texto} />
+                <View style={estilos.rodape}>
+                  <Text style={estilos.hora}>{m.hora}</Text>
+                  {m.de === "mae" ? <CheckCheck size={16} color="#53BDEB" /> : null}
+                </View>
+              </View>
+              {m.botoes?.map((b) => (
+                <Pressavel
+                  key={b.rotulo}
+                  accessibilityRole="button"
+                  disabled={!ativa}
+                  onPress={b.acao}
+                  style={estilos.botao}
+                  escala={0.98}
+                >
+                  <Reply size={18} color={b.destaque ? "#1FA855" : "#54656F"} />
+                  <Text style={[estilos.botaoTexto, b.destaque && { color: "#1FA855" }]}>{b.rotulo}</Text>
+                </Pressavel>
+              ))}
+              {m.lista ? (
+                <Pressavel accessibilityRole="button" disabled={!ativa} onPress={() => setLista(m.lista)} style={estilos.botao} escala={0.98}>
+                  <List size={18} color="#54656F" />
+                  <Text style={estilos.botaoTexto}>Escolher</Text>
+                </Pressavel>
+              ) : null}
+            </Animated.View>
+          );
+        })}
+        {coletaId ? <Acompanhar id={coletaId} avisar={(texto) => falar({ texto })} /> : null}
         {digitando ? (
-          <Animated.View entering={FadeIn} style={[estilos.balao, estilos.banco, { paddingVertical: 12 }]} accessibilityLabel="O banco está digitando">
-            <Text style={[tipo.corpoForte, { letterSpacing: 3, color: cores.textoSuave }]}>•••</Text>
+          <Animated.View entering={FadeIn} style={[estilos.balao, estilos.banco, estilos.corpo]} accessibilityLabel="Kamby está digitando">
+            <Text style={{ fontSize: 18, letterSpacing: 3, color: "#8696A0" }}>•••</Text>
           </Animated.View>
         ) : null}
       </ScrollView>
-      <View style={[estilos.opcoes, { paddingBottom: bottom + 10 }]}>
-        {agendar.isPending ? <Text style={tipo.legenda}>Agendando...</Text> : null}
-        {opcoes.length ? (
-          <View style={estilos.chips}>
-            {opcoes.map((o) => (
-              <Pressavel key={o.rotulo} accessibilityRole="button" accessibilityLabel={o.rotulo} onPress={o.acao} style={estilos.chip} escala={0.95}>
-                <Text style={estilos.chipTexto}>{o.rotulo}</Text>
-              </Pressavel>
-            ))}
-          </View>
-        ) : (
-          <View style={estilos.campo}>
-            <Text style={[tipo.legenda, { color: cores.textoSuave }]}>{passo === "nada" && !digitando ? "Conversa encerrada" : "Aguarde a resposta..."}</Text>
-          </View>
-        )}
+
+      <View style={[estilos.barra, { paddingBottom: bottom + 10 }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Plus size={28} color="#111B21" strokeWidth={1.6} />
+        <View style={estilos.campo}>
+          <View style={{ flex: 1 }} />
+          <Sticker size={22} color="#111B21" strokeWidth={1.6} />
+        </View>
+        <Camera size={26} color="#111B21" strokeWidth={1.6} />
+        <Mic size={26} color="#111B21" strokeWidth={1.6} />
       </View>
+
+      <Modal transparent visible={!!lista} animationType="fade" onRequestClose={() => setLista(null)}>
+        <Pressable style={estilos.fundoModal} onPress={() => setLista(null)} accessibilityRole="button" accessibilityLabel="Fechar" />
+        {lista ? (
+          <Animated.View entering={SlideInDown.duration(220)} style={[estilos.folha, { paddingBottom: bottom + 16 }]}>
+            <View style={estilos.alca} />
+            <Text style={estilos.folhaTitulo}>{lista.titulo}</Text>
+            {lista.opcoes.map((o, i) => (
+              <Fragment key={o.rotulo}>
+                {i ? <View style={estilos.divisor} /> : null}
+                <Pressavel
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setLista(null);
+                    o.acao();
+                  }}
+                  style={estilos.opcao}
+                >
+                  <Text style={estilos.opcaoTexto}>{o.rotulo}</Text>
+                  <View style={estilos.radio} />
+                </Pressavel>
+              </Fragment>
+            ))}
+          </Animated.View>
+        ) : null}
+      </Modal>
     </View>
   );
 }
 
+/** Negrito com **texto**, como no WhatsApp. */
+function TextoRico({ texto }: { texto: string }) {
+  return (
+    <Text style={estilos.texto}>
+      {texto.split("**").map((parte, i) => (
+        <Text key={i} style={i % 2 ? { fontFamily: familia.semi } : null}>
+          {parte}
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
 const AVISOS: Record<string, string> = {
-  confirmada: "O banco confirmou sua coleta. Deixe os frascos no congelador até a equipe chegar.",
-  a_caminho: "A equipe saiu e está a caminho da sua casa agora.",
-  coletada: "Leite coletado! Obrigada, sua doação vai ajudar bebês internados.",
-  ausente: "A equipe passou e não encontrou ninguém. Quer remarcar? Toque em Acompanhar coleta.",
+  confirmada: "O banco de leite **confirmou** sua coleta. Deixe os frascos no congelador até a equipe chegar.",
+  a_caminho: "A equipe de coleta **saiu e está a caminho** da sua casa.",
+  coletada: "**Leite coletado!** Obrigada, sua doação vai ajudar bebês internados.",
+  ausente: "A equipe passou e não encontrou ninguém. Toque em **Acompanhar coleta** para remarcar.",
 };
 
 /** Cada mudança feita pela equipe (painel ou app de campo) chega na conversa. */
@@ -240,25 +293,34 @@ function Acompanhar({ id, avisar }: { id: string; avisar: (texto: string) => voi
   return null;
 }
 
-const VERDE = "#0B6F6A";
-
+// Paleta do WhatsApp no iOS: a conversa parece o canal que as mães já usam.
 const estilos = StyleSheet.create({
-  raiz: { flex: 1, backgroundColor: "#EFE7DE" },
-  topo: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 8, paddingBottom: 10, backgroundColor: VERDE, zIndex: 1 },
-  voltar: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  nome: { fontFamily: familia.semi, fontSize: 15, color: "#FFFFFF" },
-  status: { fontFamily: familia.regular, fontSize: 12, color: "rgba(255,255,255,0.85)" },
-  lista: { padding: 12, gap: 6 },
-  aviso: { alignSelf: "center", textAlign: "center", fontFamily: familia.regular, fontSize: 11, color: "#54656F", backgroundColor: "#FFF5C4", borderRadius: raio.m, paddingHorizontal: 10, paddingVertical: 6, marginBottom: 8, maxWidth: 320 },
-  balao: { maxWidth: "82%", borderRadius: raio.g, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, ...sombra.suave },
-  banco: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderTopLeftRadius: 2 },
-  mae: { alignSelf: "flex-end", backgroundColor: "#D9FDD3", borderTopRightRadius: 2 },
-  rodape: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4 },
-  hora: { fontFamily: familia.regular, fontSize: 10, color: "#667781" },
-  opcoes: { paddingHorizontal: 12, paddingTop: 10, backgroundColor: "#F7F3EE", gap: 6 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" },
-  chip: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: raio.pilula, backgroundColor: "#FFFFFF", borderWidth: 1.5, borderColor: VERDE },
-  chipTexto: { fontFamily: familia.semi, fontSize: 14, color: VERDE },
-  campo: { minHeight: 44, justifyContent: "center", paddingHorizontal: 16, borderRadius: raio.pilula, backgroundColor: "#FFFFFF" },
+  raiz: { flex: 1, backgroundColor: "#EFEAE2" },
+  topo: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, paddingBottom: 10, backgroundColor: "#F6F5F3", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: "#D1D7DB", zIndex: 1 },
+  voltar: { flexDirection: "row", alignItems: "center", minWidth: 44, height: 44 },
+  contador: { fontFamily: familia.regular, fontSize: 17, color: "#111B21" },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#D12B8E", alignItems: "center", justifyContent: "center" },
+  nome: { fontFamily: familia.semi, fontSize: 17, color: "#111B21" },
+  status: { fontFamily: familia.regular, fontSize: 12.5, color: "#667781" },
+  lista: { paddingHorizontal: 10, paddingVertical: 12, gap: 8 },
+  aviso: { alignSelf: "center", textAlign: "center", fontFamily: familia.regular, fontSize: 11.5, color: "#54656F", backgroundColor: "#FFEECD", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 6, maxWidth: 320 },
+  balao: { maxWidth: "80%", borderRadius: 14, overflow: "hidden", shadowColor: "#0B141A", shadowOpacity: 0.08, shadowRadius: 1, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  banco: { alignSelf: "flex-start", backgroundColor: "#FFFFFF", borderTopLeftRadius: 4 },
+  mae: { alignSelf: "flex-end", backgroundColor: "#D9FDD3", borderTopRightRadius: 4 },
+  corpo: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6 },
+  texto: { fontFamily: familia.regular, fontSize: 15.5, lineHeight: 21, color: "#111B21" },
+  rodape: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 3, marginTop: 2 },
+  hora: { fontFamily: familia.regular, fontSize: 11, color: "#667781" },
+  botao: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 46, borderTopWidth: StyleSheet.hairlineWidth, borderColor: "#D1D7DB", marginHorizontal: 12 },
+  botaoTexto: { fontFamily: familia.regular, fontSize: 15, color: "#54656F" },
+  barra: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 12, paddingTop: 8, backgroundColor: "#F6F5F3" },
+  campo: { flex: 1, flexDirection: "row", alignItems: "center", height: 40, borderRadius: 20, paddingHorizontal: 12, backgroundColor: "#FFFFFF", borderWidth: StyleSheet.hairlineWidth, borderColor: "#D1D7DB" },
+  fundoModal: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(11,20,26,0.35)" },
+  folha: { position: "absolute", left: 0, right: 0, bottom: 0, maxWidth: 440, alignSelf: "center", width: "100%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingHorizontal: 20, paddingTop: 8 },
+  alca: { alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: "#D1D7DB", marginBottom: 12 },
+  folhaTitulo: { fontFamily: familia.semi, fontSize: 17, color: "#111B21", textAlign: "center", marginBottom: 8 },
+  opcao: { flexDirection: "row", alignItems: "center", minHeight: 52 },
+  opcaoTexto: { flex: 1, fontFamily: familia.regular, fontSize: 16, color: "#111B21" },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: "#8696A0" },
+  divisor: { height: StyleSheet.hairlineWidth, backgroundColor: "#D1D7DB" },
 });
