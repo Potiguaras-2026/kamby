@@ -10,7 +10,8 @@ export const IMAGENS = {
   maos: require("../../../assets/imagens/maos.jpg"),
   congelador: require("../../../assets/imagens/congelador.jpg"),
   frascos: require("../../../assets/imagens/frascos.jpg"),
-  retirada: require("../../../assets/imagens/retirada.jpg"),
+  // A foto antiga tinha mamadeira com bico, proibida pela NBCAL (Lei 11.265/2006); o nome segue valendo no admin.
+  retirada: require("../../../assets/imagens/banco-frascos.jpg"),
   bancoFrascos: require("../../../assets/imagens/banco-frascos.jpg"),
   uti: require("../../../assets/imagens/uti.jpg"),
   // Equipe Potiguaras (IFRN), que criou o Kamby.
