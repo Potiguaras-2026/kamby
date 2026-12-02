@@ -9,6 +9,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Datas em AA
 - App de campo da equipe de coleta (bombeiros) em `/campo`: rota do dia com mapa, chegada, frascos coletados, ninguém em casa e resumo do expediente.
 - Agendamento de coleta por conversa, no estilo WhatsApp, com avisos de cada etapa feita pela equipe.
 - Mais conteúdo na aba Dicas: retirada com as mãos, dia da coleta, alimentação, o que acontece no banco, remédios, quando pausar, mitos, direitos de quem amamenta e a rede de bancos de leite; três guias novos em linhas de três.
+- Aba Dicas com uma foto diferente em cada dica e guia (domínio público) e guias num carrossel com foto no lugar dos cartões coloridos.
 - Clube de vantagens com ofertas de parceiros fictícios de Natal, cupom e mapa; sem itens proibidos pela NBCAL.
 
 ### Alterado

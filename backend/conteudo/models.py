@@ -14,6 +14,22 @@ IMAGENS = [
     ("uti", "UTI neonatal"),
     ("kitGrupo", "Kit de coleta"),
     ("poteLeite", "Pote com leite"),
+    ("retiradaCalma", "Mãe e bebê na cama"),
+    ("momentoCalmo", "Momento calmo com café"),
+    ("porta", "Porta de casa"),
+    ("aguaFrutas", "Água e frutas"),
+    ("incubadora", "Incubadora na UTI"),
+    ("laboratorio", "Laboratório"),
+    ("pesBebe", "Pés de bebê"),
+    ("remedios", "Remédios"),
+    ("termometro", "Termômetro"),
+    ("trabalho", "Mãe no trabalho"),
+    ("bercarioAntigo", "Berçário antigo"),
+    ("maosPes", "Mãos e pés de bebê"),
+    ("gestante", "Gestante"),
+    ("celular", "Mãe com celular"),
+    ("autocuidado", "Autocuidado"),
+    ("calendario", "Calendário"),
 ]
 
 

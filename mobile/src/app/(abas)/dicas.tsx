@@ -74,7 +74,7 @@ export default function TelaDicas() {
       ) : (
         <>
           <Entrada ordem={2}>
-            <AtalhosGuias />
+            <AtalhosGuias semDestaque />
           </Entrada>
 
           {destaque ? (
