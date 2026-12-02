@@ -127,6 +127,31 @@ class Command(BaseCommand):
                     coletada_em=timezone.now() - timedelta(days=2), ajuste=Coleta.Ajuste.FORA_DO_PADRAO,
                 )
 
+        # Rota do dia do app de campo: algumas paradas sempre marcadas para hoje, em bairros diferentes.
+        hoje = timezone.localdate()
+        for telefone, nome, logradouro, numero, bairro, hora, frascos in [
+            ("84966666661", "Fernanda Rocha", "Avenida Prudente de Morais", "3200", "Lagoa Nova", 8, 4),
+            ("84966666662", "Juliana Melo", "Rua Apodi", "410", "Tirol", 9, 2),
+            ("84966666663", "Patrícia Dantas", "Rua Praia de Muriú", "88", "Ponta Negra", 10, 5),
+            ("84966666664", "Renata Freitas", "Rua Presidente Bandeira", "1020", "Alecrim", 13, 3),
+        ]:
+            usuario = Usuario.objects.filter(telefone=telefone).first()
+            if usuario is None:
+                usuario = Usuario.objects.create_user(telefone, senha, nome_completo=nome)
+                doadora = Doadora.objects.create(
+                    usuario=usuario, banco=banco, status=Doadora.Status.APTA, data_parto=hoje - timedelta(days=90),
+                    consentimento_em=timezone.now(), data_nascimento=date(1994, 2, 11), amamentando=True, bebe_prematuro=False,
+                )
+                criar_endereco(doadora, apelido="Casa", cep="59000000", logradouro=logradouro, numero=numero, bairro=bairro, cidade="Natal", uf="RN")
+                SolicitacaoKit.objects.create(doadora=doadora, quantidade_frascos=6, status=SolicitacaoKit.Status.ENTREGUE)
+            doadora = usuario.doadora
+            if not doadora.coletas.filter(data=hoje).exists():
+                Coleta.objects.create(
+                    doadora=doadora, banco=banco, data=hoje, horario_inicio=time(hora), horario_fim=time(hora + 1, 30),
+                    quantidade_frascos=frascos, status=Coleta.Status.CONFIRMADA,
+                    endereco=f"{logradouro}, {numero}, {bairro}, Natal-RN",
+                )
+
         self.stdout.write(
             f"Pronto. Admin: {EMAIL_EQUIPE}. Doadoras: 84911111111 (doando), 84922222222 (em análise), "
             "84933333333 (equipe a caminho), 84944444444 (ninguém em casa), 84955555555 (ajuste no frasco). Senha: SEED_SENHA."

@@ -8,6 +8,7 @@ from contas.api import router_auth, router_doadora
 from conteudo.api import router as conteudo_router
 from core.erros import ErroDominio
 from doacoes.api import router as doacoes_router
+from doacoes.painel import router as painel_router
 
 api = NinjaAPI(title="Kamby API", version="1", auth=JWTAuth())
 
@@ -16,6 +17,7 @@ api.add_router("/bancos", bancos_router)
 api.add_router("/conteudo", conteudo_router)
 api.add_router("/", router_doadora)
 api.add_router("/", doacoes_router)
+api.add_router("/painel", painel_router)
 
 CODIGO_POR_STATUS = {
     401: ("nao_autenticado", "Sua sessão expirou. Entre de novo."),

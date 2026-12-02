@@ -5,7 +5,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/poppins";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type ReactNode } from "react";
@@ -44,7 +44,7 @@ export default function Layout() {
       <StatusBar style="dark" />
       <Moldura>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cores.fundo } }}>
-        <Stack.Protected guard={logada}>
+        <Stack.Protected guard={logada} redirectTo="/entrar">
           <Stack.Screen name="(abas)" />
           <Stack.Screen name="coleta/index" />
           <Stack.Screen name="coleta/[id]" />
@@ -61,11 +61,17 @@ export default function Layout() {
           <Stack.Screen name="sobre" />
           <Stack.Screen name="guia/[tema]" />
           <Stack.Screen name="dica/[id]" />
+          <Stack.Screen name="conversa" />
+          <Stack.Screen name="clube/[id]" />
+          <Stack.Screen name="clube/mapa" />
         </Stack.Protected>
-        <Stack.Protected guard={!logada}>
+        <Stack.Protected guard={!logada} redirectTo="/">
           <Stack.Screen name="entrar" />
           <Stack.Screen name="cadastro" />
         </Stack.Protected>
+        {/* Lado da equipe: login próprio, abre com ou sem doadora logada. */}
+        <Stack.Screen name="painel" />
+        <Stack.Screen name="campo" />
       </Stack>
       </Moldura>
     </QueryClientProvider>
@@ -74,7 +80,9 @@ export default function Layout() {
 
 /** No navegador do computador o app fica numa coluna com largura de celular; no celular não muda nada. */
 function Moldura({ children }: { children: ReactNode }) {
-  if (Platform.OS !== "web") return children;
+  // O painel do banco é para tela de computador; o resto do app fica na coluna de celular.
+  const largo = usePathname() === "/painel";
+  if (Platform.OS !== "web" || largo) return children;
   return (
     <View style={{ flex: 1, backgroundColor: "#F4E7EF", alignItems: "center" }}>
       <View style={{ flex: 1, width: "100%", maxWidth: 440, overflow: "hidden", boxShadow: "0 0 40px rgba(122, 26, 80, 0.12)" }}>{children}</View>

@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { FlaskConical, LockKeyhole, Phone } from "lucide-react-native";
+import { Building2, FlaskConical, Heart, LockKeyhole, Phone, Truck } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
@@ -100,10 +100,18 @@ export default function TelaEntrar() {
               <View style={estilos.demo}>
                 <View style={estilos.demoTopo}>
                   <FlaskConical size={16} color={demo.texto} />
-                  <Text style={[tipo.corpoForte, { color: demo.texto, fontFamily: familia.semi }]}>Só quer conhecer o app?</Text>
+                  <Text style={[tipo.corpoForte, { color: demo.texto, fontFamily: familia.semi }]}>Conhecer o Kamby sem cadastro</Text>
                 </View>
-                <Text style={[tipo.legenda, { color: demo.texto }]}>Entre numa conta de demonstração, com doações fictícias, sem cadastro nem senha.</Text>
-                <Botao titulo="Entrar sem cadastro" variante="demo" compacto carregando={entrarDemo.isPending} onPress={() => entrarDemo.mutate()} />
+                <Text style={[tipo.legenda, { color: demo.texto }]}>Escolha um perfil. Cada visita ganha os próprios dados fictícios.</Text>
+                <Botao titulo="Sou mãe doadora" icone={Heart} variante="demo" compacto carregando={entrarDemo.isPending} onPress={() => entrarDemo.mutate()} />
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Botao titulo="Bombeiros" icone={Truck} variante="demoContorno" compacto onPress={() => router.push("/campo")} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Botao titulo="Painel" icone={Building2} variante="demoContorno" compacto onPress={() => router.push("/painel")} />
+                  </View>
+                </View>
                 {entrarDemo.error ? (
                   <Text accessibilityRole="alert" style={[tipo.legenda, { color: cores.erro }]}>
                     {lerErro(entrarDemo.error).mensagem}

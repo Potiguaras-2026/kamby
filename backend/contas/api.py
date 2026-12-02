@@ -52,11 +52,13 @@ def entrar(request, dados: EntrarEntrada):
 
 @router_auth.post("/demo", response=TokensSaida)
 def entrar_demo(request):
-    """Só no modo demonstração: entra sem senha na conta fictícia do seed."""
-    usuario = Usuario.objects.filter(telefone=services.DOADORA_DEMO).first() if settings.KAMBY_DEMO else None
-    if usuario is None:
+    """Só no modo demonstração: entra sem senha numa cópia nova da conta fictícia do seed."""
+    modelo = Usuario.objects.filter(telefone=services.DOADORA_DEMO).first() if settings.KAMBY_DEMO else None
+    if modelo is None or not hasattr(modelo, "doadora"):
         raise ErroDominio("nao_encontrado", "Entrada de demonstração indisponível.")
-    return tokens(usuario)
+    from doacoes.services import clonar_doadora_demo  # doacoes depende de contas; import local evita ciclo
+
+    return tokens(clonar_doadora_demo(modelo.doadora))
 
 
 @router_auth.post("/renovar", response=AccessSaida)

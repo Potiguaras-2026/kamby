@@ -1,6 +1,6 @@
 import type { Schemas } from "@kamby/api";
 import { router } from "expo-router";
-import { ChevronRight, Heart, MapPin, TriangleAlert } from "lucide-react-native";
+import { ChevronRight, Heart, MapPin, MessageCircleHeart, TriangleAlert } from "lucide-react-native";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import { Botao } from "@/components/Botao";
@@ -176,6 +176,11 @@ function Atalhos({ kit }: { kit: Inicio["kit_aberto"] }) {
         alturaImagem={95}
         onPress={pedido.rota && (() => router.push(pedido.rota!))}
       />
+      <Pressavel accessibilityRole="button" accessibilityLabel="Prefere conversar? Agendar pelo chat" onPress={() => router.push("/conversa")} style={estilos.chat}>
+        <MessageCircleHeart size={22} color={cores.turquesaTexto} />
+        <Text style={[tipo.corpoForte, { flex: 1, color: cores.turquesaTexto }]}>Prefere conversar? Agende pelo chat</Text>
+        <ChevronRight size={20} color={cores.turquesaTexto} />
+      </Pressavel>
     </View>
   );
 }
@@ -194,6 +199,7 @@ function Aviso({ titulo }: { titulo: string }) {
 }
 
 const estilos = StyleSheet.create({
+  chat: { width: "100%", flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: raio.g, backgroundColor: cores.turquesaSuave, borderWidth: 1, borderColor: cores.bordaTurquesa },
   doar: { alignItems: "center", gap: 12, paddingVertical: 20 },
   boasVindas: { fontFamily: familia.semi, fontSize: 17, lineHeight: 26, color: cores.texto },
   secao: { fontFamily: familia.medio, fontSize: 14, color: cores.texto },

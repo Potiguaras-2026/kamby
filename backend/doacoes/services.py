@@ -1,9 +1,10 @@
+import random
 from datetime import date, timedelta
 
 from django.db import transaction
 from django.utils import timezone
 
-from contas.models import Doadora
+from contas.models import Doadora, Usuario
 from core.erros import ErroDominio
 from doacoes import selectors
 from doacoes.models import Coleta, SolicitacaoKit
@@ -178,3 +179,34 @@ def simular_proxima_etapa(coleta: Coleta) -> Coleta:
     if coleta.status == Coleta.Status.COLETADA and not coleta.entregue_banco_em:
         return registrar_entrega_banco(coleta)
     raise ErroDominio("conflito", "Não há próxima etapa para simular nesta coleta.")
+
+
+def _copiar(obj, **campos):
+    criado_em = obj.criado_em
+    obj.pk, obj._state.adding = None, True
+    for campo, valor in campos.items():
+        setattr(obj, campo, valor)
+    obj.save()
+    # criado_em é auto_now_add; a cópia mantém a data do histórico original.
+    type(obj).objects.filter(pk=obj.pk).update(criado_em=criado_em)
+    return obj
+
+
+@transaction.atomic
+def clonar_doadora_demo(modelo: Doadora) -> Usuario:
+    """Modo demonstração: cada visita ganha uma cópia da doadora do seed, para quem testa junto não mexer nos dados do outro."""
+    # shortcut: as cópias ficam no banco para sempre; criar um comando de limpeza se a demo ficar aberta ao público.
+    telefone = modelo.usuario.telefone
+    while Usuario.objects.filter(telefone=telefone).exists():
+        telefone = "849" + "".join(random.choices("0123456789", k=8))
+    usuario = Usuario.objects.create_user(telefone, None, nome_completo=modelo.usuario.nome_completo)
+    enderecos, kits = list(modelo.enderecos.all()), list(modelo.kits.filter(status=SolicitacaoKit.Status.ENTREGUE))
+    coletas = list(modelo.coletas.filter(status=Coleta.Status.COLETADA))
+    doadora = _copiar(modelo, usuario=usuario)
+    for e in enderecos:
+        _copiar(e, doadora=doadora)
+    for k in kits:
+        _copiar(k, doadora=doadora)
+    for c in coletas:
+        _copiar(c, doadora=doadora)
+    return usuario

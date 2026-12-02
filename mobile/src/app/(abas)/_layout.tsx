@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { Tabs, type BottomTabBarProps } from "expo-router/tabs";
-import { House, Lightbulb, UserRound, type LucideIcon } from "lucide-react-native";
+import { Gift, House, Lightbulb, UserRound, type LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -11,6 +11,7 @@ import { cores, familia, sombra, toqueMinimo } from "@/lib/tema";
 const ABAS: Record<string, { rotulo: string; icone: LucideIcon }> = {
   index: { rotulo: "Início", icone: House },
   dicas: { rotulo: "Dicas", icone: Lightbulb },
+  clube: { rotulo: "Clube", icone: Gift },
   perfil: { rotulo: "Perfil", icone: UserRound },
 };
 
@@ -19,6 +20,7 @@ export default function LayoutAbas() {
     <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: cores.fundo } }} tabBar={(p) => <BarraAbas {...p} />}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="dicas" />
+      <Tabs.Screen name="clube" />
       <Tabs.Screen name="perfil" />
     </Tabs>
   );

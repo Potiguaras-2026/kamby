@@ -87,7 +87,7 @@
             }
           }
         },
-        "description": "Só no modo demonstração: entra sem senha na conta fictícia do seed.",
+        "description": "Só no modo demonstração: entra sem senha numa cópia nova da conta fictícia do seed.",
         "tags": [
           "auth"
         ]
@@ -1200,6 +1200,189 @@
         },
         "tags": [
           "doacoes"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/painel/resumo": {
+      "get": {
+        "operationId": "doacoes_painel_resumo",
+        "summary": "Resumo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoSaida"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "painel"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/painel/rota": {
+      "get": {
+        "operationId": "doacoes_painel_rota",
+        "summary": "Rota",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParadaSaida"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Paradas do próximo dia de coleta: as ativas até o primeiro dia agendável e as resolvidas hoje.",
+        "tags": [
+          "painel"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/painel/coletas/{coleta_id}/avancar": {
+      "post": {
+        "operationId": "doacoes_painel_avancar",
+        "summary": "Avancar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "coleta_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Coleta Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParadaSaida"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "painel"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/painel/coletas/{coleta_id}/coletar": {
+      "post": {
+        "operationId": "doacoes_painel_coletar",
+        "summary": "Coletar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "coleta_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Coleta Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParadaSaida"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "painel"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColetarEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/painel/coletas/{coleta_id}/ausente": {
+      "post": {
+        "operationId": "doacoes_painel_ausente",
+        "summary": "Ausente",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "coleta_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Coleta Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParadaSaida"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "painel"
         ],
         "security": [
           {
@@ -2649,6 +2832,183 @@
           "ativo"
         ],
         "title": "DemoSaida",
+        "type": "object"
+      },
+      "ParadaSaida": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "doadora": {
+            "title": "Doadora",
+            "type": "string"
+          },
+          "endereco": {
+            "title": "Endereco",
+            "type": "string"
+          },
+          "bairro": {
+            "title": "Bairro",
+            "type": "string"
+          },
+          "data": {
+            "format": "date",
+            "title": "Data",
+            "type": "string"
+          },
+          "horario_rotulo": {
+            "title": "Horario Rotulo",
+            "type": "string"
+          },
+          "quantidade_frascos": {
+            "title": "Quantidade Frascos",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_rotulo": {
+            "title": "Status Rotulo",
+            "type": "string"
+          },
+          "volume_ml": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Ml"
+          }
+        },
+        "required": [
+          "id",
+          "doadora",
+          "endereco",
+          "bairro",
+          "data",
+          "horario_rotulo",
+          "quantidade_frascos",
+          "status",
+          "status_rotulo",
+          "volume_ml"
+        ],
+        "title": "ParadaSaida",
+        "type": "object"
+      },
+      "ResumoSaida": {
+        "properties": {
+          "banco": {
+            "title": "Banco",
+            "type": "string"
+          },
+          "doadoras_aptas": {
+            "title": "Doadoras Aptas",
+            "type": "integer"
+          },
+          "doadoras_em_analise": {
+            "title": "Doadoras Em Analise",
+            "type": "integer"
+          },
+          "coletas_hoje": {
+            "title": "Coletas Hoje",
+            "type": "integer"
+          },
+          "coletas_ativas": {
+            "title": "Coletas Ativas",
+            "type": "integer"
+          },
+          "volume_mes_ml": {
+            "title": "Volume Mes Ml",
+            "type": "integer"
+          },
+          "volume_total_ml": {
+            "title": "Volume Total Ml",
+            "type": "integer"
+          },
+          "recem_nascidos_dia": {
+            "title": "Recem Nascidos Dia",
+            "type": "integer"
+          },
+          "historico": {
+            "items": {
+              "$ref": "#/components/schemas/MesSaida"
+            },
+            "title": "Historico",
+            "type": "array"
+          },
+          "por_status": {
+            "items": {
+              "$ref": "#/components/schemas/StatusTotal"
+            },
+            "title": "Por Status",
+            "type": "array"
+          },
+          "coletas": {
+            "items": {
+              "$ref": "#/components/schemas/ParadaSaida"
+            },
+            "title": "Coletas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "banco",
+          "doadoras_aptas",
+          "doadoras_em_analise",
+          "coletas_hoje",
+          "coletas_ativas",
+          "volume_mes_ml",
+          "volume_total_ml",
+          "recem_nascidos_dia",
+          "historico",
+          "por_status",
+          "coletas"
+        ],
+        "title": "ResumoSaida",
+        "type": "object"
+      },
+      "StatusTotal": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "rotulo",
+          "total"
+        ],
+        "title": "StatusTotal",
+        "type": "object"
+      },
+      "ColetarEntrada": {
+        "properties": {
+          "quantidade_frascos": {
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Quantidade Frascos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quantidade_frascos"
+        ],
+        "title": "ColetarEntrada",
         "type": "object"
       }
     },

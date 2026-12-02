@@ -293,9 +293,11 @@ class DemoTest(Base):
         self.assertEqual(self.client.post("/api/v1/auth/demo").status_code, 404)
         with override_settings(KAMBY_DEMO=True):
             self.assertTrue(self.client.get("/api/v1/demo").json()["ativo"])
-            access = self.client.post("/api/v1/auth/demo").json()["access"]
-            r = self.client.get("/api/v1/eu", HTTP_AUTHORIZATION=f"Bearer {access}")
-        self.assertEqual(r.json()["nome_completo"], "Ana Souza")
+            acessos = [self.client.post("/api/v1/auth/demo").json()["access"] for _ in range(2)]
+            eus = [self.client.get("/api/v1/eu", HTTP_AUTHORIZATION=f"Bearer {a}").json() for a in acessos]
+        # Cada visita ganha a própria cópia: quem testa junto não mexe nos dados do outro.
+        self.assertEqual([e["nome_completo"] for e in eus], ["Ana Souza", "Ana Souza"])
+        self.assertEqual(len({e["id"] for e in eus} | {str(self.doadora.id)}), 3)
 
     def test_rota_so_existe_no_modo_demo(self):
         self.aprovar()
@@ -413,3 +415,33 @@ class AdminTest(Base):
         Usuario.objects.filter(telefone="84999990000").update(email="ana@example.com")
         self.client.logout()
         self.assertEqual(self.client.post("/admin/login/", {"username": "ana@example.com", "password": SENHA}).status_code, 200)
+
+
+class PainelTest(Base):
+    def setUp(self):
+        super().setUp()
+        self.aprovar()
+        self.entregar_kit()
+        self.equipe.papel, self.equipe.banco = Usuario.Papel.EQUIPE_BANCO, self.banco
+        self.equipe.save()
+        self.coleta = services.agendar_coleta(self.doadora, data=proximo_dia_util(), horario_id=self.horario.id, quantidade_frascos=2)
+
+    def auth(self, telefone):
+        token = self.client.post("/api/v1/auth/entrar", {"telefone": telefone, "senha": SENHA}, content_type="application/json").json()["access"]
+        return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+
+    def test_so_a_equipe_ve_o_painel(self):
+        self.assertEqual(self.client.get("/api/v1/painel/resumo", **self.auth("84999990000")).status_code, 403)
+        r = self.client.get("/api/v1/painel/resumo", **self.auth("84900000000")).json()
+        self.assertEqual((r["coletas_ativas"], r["coletas"][0]["bairro"]), (1, "Petrópolis"))
+
+    def test_rota_coleta_e_ausencia(self):
+        auth = self.auth("84900000000")
+        rota = self.client.get("/api/v1/painel/rota", **auth).json()
+        self.assertEqual([p["id"] for p in rota], [str(self.coleta.id)])
+        r = self.client.post(f"/api/v1/painel/coletas/{self.coleta.id}/coletar", {"quantidade_frascos": 3}, content_type="application/json", **auth)
+        self.assertEqual((r.json()["status"], r.json()["volume_ml"]), ("coletada", 540))
+        outra = services.agendar_coleta(self.doadora, data=proximo_dia_util(), horario_id=self.horario.id, quantidade_frascos=1)
+        r = self.client.post(f"/api/v1/painel/coletas/{outra.id}/ausente", **auth)
+        self.assertEqual(r.json()["status"], "ausente")
+        self.assertEqual(len(self.client.get("/api/v1/painel/rota", **auth).json()), 2)

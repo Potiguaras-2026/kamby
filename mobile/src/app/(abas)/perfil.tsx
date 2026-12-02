@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Baby, Building2, ClipboardList, Droplet, Heart, History, LogOut, MapPin, Package, Pencil, Phone, UserRound, type LucideIcon } from "lucide-react-native";
+import { Baby, Building2, ClipboardList, Gift, MessageCircleHeart, Droplet, Heart, History, LogOut, MapPin, Package, Pencil, Phone, UserRound, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -54,6 +54,11 @@ export default function TelaPerfil() {
       <Entrada ordem={2} style={estilos.numeros}>
         <Atalho rotulo="Minhas doações" icone={History} onPress={() => router.push("/coleta")} />
         <Atalho rotulo="Meus pedidos de kit" icone={ClipboardList} onPress={() => router.push("/pedidos")} />
+      </Entrada>
+
+      <Entrada ordem={2} style={estilos.numeros}>
+        <Atalho rotulo="Agendar pelo chat" icone={MessageCircleHeart} onPress={() => router.push("/conversa")} />
+        <Atalho rotulo="Clube de vantagens" icone={Gift} onPress={() => router.navigate("/clube")} />
       </Entrada>
 
       <Entrada ordem={3} style={{ gap: 12 }}>

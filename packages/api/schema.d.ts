@@ -49,7 +49,7 @@ export interface paths {
         put?: never;
         /**
          * Entrar Demo
-         * @description Só no modo demonstração: entra sem senha na conta fictícia do seed.
+         * @description Só no modo demonstração: entra sem senha numa cópia nova da conta fictícia do seed.
          */
         post: operations["contas_api_entrar_demo"];
         delete?: never;
@@ -516,6 +516,94 @@ export interface paths {
         put?: never;
         /** Simular Proxima Etapa */
         post: operations["doacoes_api_simular_proxima_etapa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/painel/resumo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resumo */
+        get: operations["doacoes_painel_resumo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/painel/rota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rota
+         * @description Paradas do próximo dia de coleta: as ativas até o primeiro dia agendável e as resolvidas hoje.
+         */
+        get: operations["doacoes_painel_rota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/painel/coletas/{coleta_id}/avancar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Avancar */
+        post: operations["doacoes_painel_avancar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/painel/coletas/{coleta_id}/coletar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coletar */
+        post: operations["doacoes_painel_coletar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/painel/coletas/{coleta_id}/ausente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ausente */
+        post: operations["doacoes_painel_ausente"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1132,6 +1220,74 @@ export interface components {
         DemoSaida: {
             /** Ativo */
             ativo: boolean;
+        };
+        /** ParadaSaida */
+        ParadaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Doadora */
+            doadora: string;
+            /** Endereco */
+            endereco: string;
+            /** Bairro */
+            bairro: string;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Horario Rotulo */
+            horario_rotulo: string;
+            /** Quantidade Frascos */
+            quantidade_frascos: number;
+            /** Status */
+            status: string;
+            /** Status Rotulo */
+            status_rotulo: string;
+            /** Volume Ml */
+            volume_ml: number | null;
+        };
+        /** ResumoSaida */
+        ResumoSaida: {
+            /** Banco */
+            banco: string;
+            /** Doadoras Aptas */
+            doadoras_aptas: number;
+            /** Doadoras Em Analise */
+            doadoras_em_analise: number;
+            /** Coletas Hoje */
+            coletas_hoje: number;
+            /** Coletas Ativas */
+            coletas_ativas: number;
+            /** Volume Mes Ml */
+            volume_mes_ml: number;
+            /** Volume Total Ml */
+            volume_total_ml: number;
+            /** Recem Nascidos Dia */
+            recem_nascidos_dia: number;
+            /** Historico */
+            historico: components["schemas"]["MesSaida"][];
+            /** Por Status */
+            por_status: components["schemas"]["StatusTotal"][];
+            /** Coletas */
+            coletas: components["schemas"]["ParadaSaida"][];
+        };
+        /** StatusTotal */
+        StatusTotal: {
+            /** Status */
+            status: string;
+            /** Rotulo */
+            rotulo: string;
+            /** Total */
+            total: number;
+        };
+        /** ColetarEntrada */
+        ColetarEntrada: {
+            /** Quantidade Frascos */
+            quantidade_frascos: number;
         };
     };
     responses: never;
@@ -1914,6 +2070,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ColetaSaida"];
+                };
+            };
+        };
+    };
+    doacoes_painel_resumo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumoSaida"];
+                };
+            };
+        };
+    };
+    doacoes_painel_rota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParadaSaida"][];
+                };
+            };
+        };
+    };
+    doacoes_painel_avancar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coleta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParadaSaida"];
+                };
+            };
+        };
+    };
+    doacoes_painel_coletar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coleta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColetarEntrada"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParadaSaida"];
+                };
+            };
+        };
+    };
+    doacoes_painel_ausente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coleta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParadaSaida"];
                 };
             };
         };

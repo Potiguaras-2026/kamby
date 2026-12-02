@@ -4,7 +4,14 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Datas em AA
 
 ## [Não lançado]
 
+### Adicionado
+- Painel do banco de leite em `/painel` para o computador: números do banco, leite por mês, coletas por situação e pedidos recentes que atualizam sozinhos.
+- App de campo da equipe de coleta (bombeiros) em `/campo`: rota do dia com mapa, chegada, frascos coletados, ninguém em casa e resumo do expediente.
+- Agendamento de coleta por conversa, no estilo WhatsApp, com avisos de cada etapa feita pela equipe.
+- Clube de vantagens com ofertas de parceiros fictícios de Natal, cupom e mapa; sem itens proibidos pela NBCAL.
+
 ### Alterado
+- Entrada de demonstração com seletor de perfil (mãe, bombeiros, painel); cada visita como mãe ganha uma cópia própria da conta fictícia.
 - Remarcar coleta (antes de a equipe sair) e entrega do kit (antes de entregue); listas de doações e pedidos separam "Em andamento" de "Anteriores", com selo de situação e botão "Nova"; WhatsApp mostra o banco; cancelar com borda vermelha; editar com ícone de lápis; modo demonstração mais visível; seletores não estouram a largura na web.
 - Admin entra por e-mail e senha, só para a equipe; o telefone fica para as doadoras no app.
 - Bancos de leite reais de Natal (Januário Cicco, Dr. José Pedro Bezerra e Hospital Central Coronel Pedro Germano), com endereço e telefone da rBLH; textos e dados de exemplo trocados por realistas.

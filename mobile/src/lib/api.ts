@@ -49,13 +49,14 @@ async function accessValido(): Promise<string | null> {
 
 api.use({
   async onRequest({ request, schemaPath }) {
-    if (schemaPath.startsWith("/api/v1/auth/")) return request;
+    // Painel e app de campo mandam o token da equipe; a sessão da doadora não entra nem sai por eles.
+    if (schemaPath.startsWith("/api/v1/auth/") || schemaPath.startsWith("/api/v1/painel/")) return request;
     const access = await accessValido();
     if (access) request.headers.set("Authorization", `Bearer ${access}`);
     return request;
   },
   async onResponse({ response, schemaPath }) {
-    if (response.status === 401 && !schemaPath.startsWith("/api/v1/auth/")) await salvarTokens(null);
+    if (response.status === 401 && !schemaPath.startsWith("/api/v1/auth/") && !schemaPath.startsWith("/api/v1/painel/")) await salvarTokens(null);
   },
 });
 
