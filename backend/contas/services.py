@@ -14,6 +14,8 @@ from core.erros import ErroDominio
 
 # Doadora do seed_demo com histórico completo: é quem entra pelo "Entrar sem cadastro" no modo demonstração.
 DOADORA_DEMO = "84911111111"
+# Equipe do seed_demo: é quem entra sem senha no painel e no app de campo no modo demonstração.
+EQUIPE_DEMO = "84900000000"
 
 
 def so_digitos(valor: str) -> str:

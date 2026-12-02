@@ -58,6 +58,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/demo/equipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar Demo Equipe
+         * @description Só no modo demonstração: entra sem senha como a equipe fictícia do seed (painel e app de campo).
+         */
+        post: operations["contas_api_entrar_demo_equipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/renovar": {
         parameters: {
             query?: never;
@@ -1347,6 +1367,26 @@ export interface operations {
         };
     };
     contas_api_entrar_demo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokensSaida"];
+                };
+            };
+        };
+    };
+    contas_api_entrar_demo_equipe: {
         parameters: {
             query?: never;
             header?: never;

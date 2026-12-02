@@ -210,3 +210,18 @@ def clonar_doadora_demo(modelo: Doadora) -> Usuario:
     for c in coletas:
         _copiar(c, doadora=doadora)
     return usuario
+
+
+# Paradas fixas da rota do dia criadas pelo seed_demo (telefones 84966666661 a 84966666664).
+ROTA_DEMO = "8496666666"
+
+
+def reabrir_rota_demo(banco) -> int:
+    """Modo demonstração: quando a rota fixa do dia já foi toda feita, volta as paradas para o início, para a próxima visita ter o que coletar."""
+    paradas = Coleta.objects.filter(banco=banco, data=timezone.localdate(), doadora__usuario__telefone__startswith=ROTA_DEMO)
+    if paradas.filter(status__in=Coleta.ATIVAS).exists():
+        return 0
+    return paradas.update(
+        status=Coleta.Status.CONFIRMADA, volume_ml=None, coletada_em=None, entregue_banco_em=None, processada_em=None,
+        atualizado_em=timezone.now(),
+    )

@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from bancos.models import BancoDeLeite
 from contas.models import Doadora, PerguntaSaude, Triagem, Usuario
-from contas.services import DOADORA_DEMO, criar_endereco
+from contas.services import DOADORA_DEMO, EQUIPE_DEMO, criar_endereco
 from doacoes.models import Coleta, SolicitacaoKit
 
 
@@ -27,13 +27,13 @@ class Command(BaseCommand):
         # Os bancos reais de Natal vêm da migração bancos.0005; as doadoras fictícias doam para a Januário Cicco.
         banco = BancoDeLeite.objects.get(nome="Banco de Leite Humano da Maternidade Escola Januário Cicco")
 
-        if not Usuario.objects.filter(telefone="84900000000").exists():
+        if not Usuario.objects.filter(telefone=EQUIPE_DEMO).exists():
             Usuario.objects.create_superuser(
-                "84900000000", senha, nome_completo="Equipe do Banco de Leite", papel="equipe_banco", banco=banco,
+                EQUIPE_DEMO, senha, nome_completo="Equipe do Banco de Leite", papel="equipe_banco", banco=banco,
                 email=EMAIL_EQUIPE,
             )
         # O admin entra por e-mail; contas criadas antes disso ainda não têm um.
-        Usuario.objects.filter(telefone="84900000000", email="").update(email=EMAIL_EQUIPE)
+        Usuario.objects.filter(telefone=EQUIPE_DEMO, email="").update(email=EMAIL_EQUIPE)
 
         endereco = {
             "cep": "59012300",

@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { LockKeyhole, Phone, type LucideIcon } from "lucide-react-native";
+import { FlaskConical, LockKeyhole, Phone, type LucideIcon } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,7 +11,7 @@ import { Logo } from "@/components/Marca";
 import { Pressavel } from "@/components/Pressavel";
 import { api, chamar, lerErro } from "@/lib/api";
 import { useDemo } from "@/lib/consultas";
-import { definirTokenEquipe } from "@/lib/equipe";
+import { definirTokenEquipe, useEntrarDemoEquipe } from "@/lib/equipe";
 import { mascaraTelefone } from "@/lib/formato";
 import { haptico } from "@/lib/haptico";
 import { cores, familia, raio, sombra, tipo, toqueMinimo } from "@/lib/tema";
@@ -74,9 +74,10 @@ export function Kpi({ rotulo, valor, unidade, style }: { rotulo: string; valor: 
   );
 }
 
-/** Entrada da equipe (painel e app de campo). Senha sempre; no modo demo o telefone da equipe fictícia já vem preenchido. */
+/** Entrada da equipe (painel e app de campo). No modo demo dá para entrar sem senha, como a mãe. */
 export function LoginEquipe({ area }: { area: string }) {
   const modoDemo = useDemo();
+  const demo = useEntrarDemoEquipe();
   const [telefone, setTelefone] = useState("");
   const [senha, setSenha] = useState("");
   const tel = telefone || (modoDemo ? "(84) 90000-0000" : "");
@@ -88,7 +89,7 @@ export function LoginEquipe({ area }: { area: string }) {
     },
     onError: () => haptico.aviso(),
   });
-  const erro = entrar.error ? lerErro(entrar.error) : null;
+  const erro = entrar.error ? lerErro(entrar.error) : demo.error ? lerErro(demo.error) : null;
   return (
     <View style={{ flex: 1, backgroundColor: equipeCor.fundo }}>
       <Cabecalho area={area} />
@@ -100,6 +101,12 @@ export function LoginEquipe({ area }: { area: string }) {
           </Text>
           <Text style={[tipo.corpo, { color: cores.textoSuave }]}>Banco de Leite Humano · use o telefone e a senha da equipe.</Text>
         </View>
+        {modoDemo ? (
+          <>
+            <BotaoEquipe titulo="Entrar sem senha (demonstração)" icone={FlaskConical} onPress={() => demo.mutate()} carregando={demo.isPending} />
+            <Text style={[tipo.legenda, { textAlign: "center" }]}>ou entre com a senha da equipe</Text>
+          </>
+        ) : null}
         <Campo rotulo="Telefone" icone={Phone} value={tel} onChangeText={(v) => setTelefone(mascaraTelefone(v))} keyboardType="phone-pad" />
         <Campo
           rotulo="Senha"
@@ -107,7 +114,7 @@ export function LoginEquipe({ area }: { area: string }) {
           value={senha}
           onChangeText={setSenha}
           secureTextEntry
-          autoFocus
+          autoFocus={!modoDemo}
           returnKeyType="go"
           onSubmitEditing={() => senha && entrar.mutate()}
           erro={erro?.campos.senha?.[0]}
@@ -117,7 +124,7 @@ export function LoginEquipe({ area }: { area: string }) {
             {erro.mensagem}
           </Text>
         ) : null}
-        <BotaoEquipe titulo="Entrar" onPress={() => entrar.mutate()} carregando={entrar.isPending} desabilitado={!senha} />
+        <BotaoEquipe titulo="Entrar" contorno={modoDemo} onPress={() => entrar.mutate()} carregando={entrar.isPending} desabilitado={!senha} />
         <Text accessibilityRole="link" onPress={() => router.replace("/")} style={[tipo.legenda, { textAlign: "center", color: equipeCor.escura }]}>
           Voltar para o app das mães
         </Text>

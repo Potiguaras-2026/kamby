@@ -16,6 +16,7 @@ import { api, chamar, lerErro } from "@/lib/api";
 import { mascaraTelefone } from "@/lib/formato";
 import { haptico } from "@/lib/haptico";
 import { useDemo } from "@/lib/consultas";
+import { useEntrarDemoEquipe } from "@/lib/equipe";
 import { salvarTokens } from "@/lib/sessao";
 import { cores, demo, espaco, familia, gradiente, raio, tipo } from "@/lib/tema";
 
@@ -39,6 +40,9 @@ export default function TelaEntrar() {
       salvarTokens(tokens);
     },
   });
+  const campo = useEntrarDemoEquipe("/campo");
+  const painel = useEntrarDemoEquipe("/painel");
+  const erroDemo = entrarDemo.error ?? campo.error ?? painel.error;
   const erro = entrar.error ? lerErro(entrar.error) : null;
   const pronto = telefone.replace(/\D/g, "").length >= 10 && senha.length > 0;
 
@@ -106,15 +110,15 @@ export default function TelaEntrar() {
                 <Botao titulo="Sou mãe doadora" icone={Heart} variante="demo" compacto carregando={entrarDemo.isPending} onPress={() => entrarDemo.mutate()} />
                 <View style={{ flexDirection: "row", gap: 8 }}>
                   <View style={{ flex: 1 }}>
-                    <Botao titulo="Bombeiros" icone={Truck} variante="demoContorno" compacto onPress={() => router.push("/campo")} />
+                    <Botao titulo="Bombeiros" icone={Truck} variante="demoContorno" compacto carregando={campo.isPending} onPress={() => campo.mutate()} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Botao titulo="Painel" icone={Building2} variante="demoContorno" compacto onPress={() => router.push("/painel")} />
+                    <Botao titulo="Painel" icone={Building2} variante="demoContorno" compacto carregando={painel.isPending} onPress={() => painel.mutate()} />
                   </View>
                 </View>
-                {entrarDemo.error ? (
+                {erroDemo ? (
                   <Text accessibilityRole="alert" style={[tipo.legenda, { color: cores.erro }]}>
-                    {lerErro(entrarDemo.error).mensagem}
+                    {lerErro(erroDemo).mensagem}
                   </Text>
                 ) : null}
               </View>

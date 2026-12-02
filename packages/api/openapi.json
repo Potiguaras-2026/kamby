@@ -93,6 +93,29 @@
         ]
       }
     },
+    "/api/v1/auth/demo/equipe": {
+      "post": {
+        "operationId": "contas_api_entrar_demo_equipe",
+        "summary": "Entrar Demo Equipe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensSaida"
+                }
+              }
+            }
+          }
+        },
+        "description": "Só no modo demonstração: entra sem senha como a equipe fictícia do seed (painel e app de campo).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/renovar": {
       "post": {
         "operationId": "contas_api_renovar",

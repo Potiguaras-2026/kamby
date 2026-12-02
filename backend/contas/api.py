@@ -61,6 +61,18 @@ def entrar_demo(request):
     return tokens(clonar_doadora_demo(modelo.doadora))
 
 
+@router_auth.post("/demo/equipe", response=TokensSaida)
+def entrar_demo_equipe(request):
+    """Só no modo demonstração: entra sem senha como a equipe fictícia do seed (painel e app de campo)."""
+    equipe = Usuario.objects.filter(telefone=services.EQUIPE_DEMO, papel=Usuario.Papel.EQUIPE_BANCO).first() if settings.KAMBY_DEMO else None
+    if equipe is None or equipe.banco is None:
+        raise ErroDominio("nao_encontrado", "Entrada de demonstração indisponível.")
+    from doacoes.services import reabrir_rota_demo
+
+    reabrir_rota_demo(equipe.banco)
+    return tokens(equipe)
+
+
 @router_auth.post("/renovar", response=AccessSaida)
 def renovar(request, dados: RenovarEntrada):
     try:

@@ -445,3 +445,12 @@ class PainelTest(Base):
         r = self.client.post(f"/api/v1/painel/coletas/{outra.id}/ausente", **auth)
         self.assertEqual(r.json()["status"], "ausente")
         self.assertEqual(len(self.client.get("/api/v1/painel/rota", **auth).json()), 2)
+
+    def test_entrada_demo_da_equipe_reabre_a_rota_feita(self):
+        self.assertEqual(self.client.post("/api/v1/auth/demo/equipe").status_code, 404)
+        Usuario.objects.filter(pk=self.doadora.usuario_id).update(telefone=services.ROTA_DEMO + "1")
+        Coleta.objects.filter(pk=self.coleta.pk).update(data=timezone.localdate(), status=Coleta.Status.COLETADA, volume_ml=360)
+        with override_settings(KAMBY_DEMO=True):
+            token = self.client.post("/api/v1/auth/demo/equipe").json()["access"]
+        r = self.client.get("/api/v1/painel/rota", HTTP_AUTHORIZATION=f"Bearer {token}")
+        self.assertEqual([(p["id"], p["status"]) for p in r.json()], [(str(self.coleta.id), "confirmada")])

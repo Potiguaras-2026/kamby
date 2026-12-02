@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { useSyncExternalStore } from "react";
 
 import { api, chamar } from "./api";
@@ -20,6 +21,16 @@ export const useTokenEquipe = () =>
     },
     () => token,
   );
+
+/** Modo demo: entra sem senha como a equipe fictícia; destino abre o painel ou o app de campo já logado. */
+export const useEntrarDemoEquipe = (destino?: "/painel" | "/campo") =>
+  useMutation({
+    mutationFn: () => chamar(api.POST("/api/v1/auth/demo/equipe")),
+    onSuccess: (t) => {
+      definirTokenEquipe(t.access);
+      if (destino) router.push(destino);
+    },
+  });
 
 const comToken = () => ({ headers: { Authorization: `Bearer ${token}` } });
 

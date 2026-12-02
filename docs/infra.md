@@ -37,7 +37,7 @@ The VPS is small (1 vCPU). Keep 3 Gunicorn workers at most. Add no service (Redi
 - Production `backend/.env`: Django and Postgres variables, listed in `backend/.env.example`. Postgres reads the same file.
 - `mobile/.env`: `EXPO_PUBLIC_API_URL`.
 - `.env` files are never committed.
-- `KAMBY_DEMO=1` (on in dev): signups are approved at once, the app shows the demo banner on every screen (read from the public `GET /api/v1/demo`), the sign-in screen offers a profile picker: "Sou mãe doadora" creates a fresh copy of the seeded donor for each visit (copies stay in the database), and the team side (`/painel`, `/campo`) asks for the team phone and `SEED_SENHA`, and a button plays the milk bank's part, step by step. Turn it off once the bank reviews donors for real.
+- `KAMBY_DEMO=1` (on in dev): signups are approved at once, the app shows the demo banner on every screen (read from the public `GET /api/v1/demo`), the sign-in screen offers a profile picker: "Sou mãe doadora" creates a fresh copy of the seeded donor for each visit (copies stay in the database), the team side (`/painel`, `/campo`) enters as the seeded team without a password (`POST /auth/demo/equipe`, which reopens the four fixed stops of the day once all are done) or with the team phone and `SEED_SENHA`, and a button plays the milk bank's part, step by step. Turn it off once the bank reviews donors for real.
 - Production: `DJANGO_DEBUG` unset, a long random `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` set to the real domain.
 
 ## Demo: Vercel + Neon
